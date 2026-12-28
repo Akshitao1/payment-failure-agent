@@ -1,0 +1,93 @@
+{
+ "model": "claude-sonnet-5-6",
+ "seconds": 44,
+ "cost": 0.041,
+ "case": "release-bug",
+ "answer": {
+  "incident": true,
+  "segment": {
+   "platform": "android",
+   "version": "9.4",
+   "method": "upi_intent"
+  },
+  "reason": "app_error",
+  "lost_payments": 3145,
+  "also": [],
+  "summary": "UPI intent payments on Android 9.4 are failing today, with success at 73.11% against a usual 93.05%, about 3145 extra failures. App errors in this segment rose from 0.63% to 20.69% of attempts and all five banks are affected, which points to the app rather than a bank.",
+  "ruled_out": "iOS 9.4, version 9.3, the other payment methods and any single bank show no comparable drop, and the Bank C maintenance is only announced for next week; the Android 9.4 rollout on day 14 is a likely clue but not a proven cause, since day 14's overall success (92.14%) was still normal.",
+  "ticket": {
+   "title": "Android 9.4 UPI intent failing with app errors",
+   "team": "Android payments team",
+   "body": "Day 15: Android 9.4 UPI intent success 73.11% (usual 93.05%), about 3145 extra failures; app_error 20.69% (usual 0.63%). Check error logs and what changed since the day 14 rollout. Consider rolling back 9.4 or steering these users to UPI QR."
+  }
+ },
+ "steps": [
+  {
+   "say": "I'll start with today's overall numbers to see whether failures are above the usual level."
+  },
+  {
+   "run": "python3 tools.py overview",
+   "result": "day attempts success%\n1 201389 92.24\n2 200139 92.19\n3 202034 92.32\n4 198628 92.22\n5 193356 92.25\n6 204000 92.17\n7 205854 92.27\n8 197984 92.27\n9 202480 92.23\n10 198853 92.20\n11 192302 92.18\n12 199291 92.28\n13 205323 92.30\n14 198349 92.14\n15 194887 90.57"
+  },
+  {
+   "say": "Success fell from about 92.2% to 90.57%, so next I want to see what changed recently."
+  },
+  {
+   "run": "python3 tools.py changes",
+   "result": "Day 14: Android 9.4 moved from 20% to 100% of eligible devices\nDay 15: Bank C maintenance window announced for next week"
+  },
+  {
+   "say": "I'll break today down by bank, platform, version and method to see where the failures are concentrated."
+  },
+  {
+   "run": "python3 tools.py breakdown version",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 115162 | 92.25 | 92.21 | -0.04 | +46 | 59.0 | 59.1\n9.4 | 79725 | 92.20 | 88.19 | -4.02 | +3201 | 41.0 | 40.9"
+  },
+  {
+   "run": "python3 tools.py breakdown bank",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 66463 | 92.25 | 90.70 | -1.56 | +1036 | 33.9 | 34.1\nBank B | 52512 | 92.22 | 90.56 | -1.66 | +871 | 27.0 | 26.9\nBank C | 38951 | 92.21 | 90.52 | -1.69 | +659 | 20.0 | 20.0\nBank D | 27213 | 92.23 | 90.39 | -1.83 | +499 | 14.0 | 14.0\nBank E | 9748 | 92.26 | 90.40 | -1.86 | +181 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py breakdown method",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 33176 | 87.02 | 86.93 | -0.09 | +29 | 17.0 | 17.0\nnet_banking | 15600 | 81.12 | 81.31 | +0.20 | -30 | 8.0 | 8.0\nupi_intent | 52675 | 93.03 | 86.95 | -6.08 | +3204 | 27.0 | 27.0\nupi_qr | 93436 | 95.49 | 95.44 | -0.04 | +40 | 48.0 | 47.9"
+  },
+  {
+   "run": "python3 tools.py breakdown platform",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 140117 | 92.24 | 89.90 | -2.33 | +3268 | 72.0 | 71.9\nios | 54770 | 92.23 | 92.26 | +0.04 | -21 | 28.0 | 28.1"
+  },
+  {
+   "say": "Android 9.4 and UPI intent both stand out, so I'll check whether the drop disappears outside their overlap."
+  },
+  {
+   "run": "python3 tools.py breakdown method version=9.4",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 13625 | 86.93 | 86.80 | -0.14 | +18 | 17.0 | 17.1\nnet_banking | 6423 | 81.03 | 81.33 | +0.31 | -19 | 8.0 | 8.1\nupi_intent | 21566 | 93.06 | 78.39 | -14.67 | +3163 | 27.0 | 27.1\nupi_qr | 38111 | 95.45 | 95.38 | -0.07 | +26 | 48.0 | 47.8"
+  },
+  {
+   "run": "python3 tools.py breakdown method version=9.3",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 19551 | 87.08 | 87.02 | -0.06 | +10 | 17.0 | 17.0\nnet_banking | 9177 | 81.18 | 81.30 | +0.12 | -10 | 8.0 | 8.0\nupi_intent | 31109 | 93.01 | 92.88 | -0.13 | +40 | 27.0 | 27.0\nupi_qr | 55325 | 95.51 | 95.48 | -0.03 | +14 | 48.0 | 48.0"
+  },
+  {
+   "run": "python3 tools.py breakdown platform version=9.4",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 58289 | 92.21 | 86.63 | -5.58 | +3250 | 73.2 | 73.1\nios | 21436 | 92.19 | 92.42 | +0.23 | -49 | 26.8 | 26.9"
+  },
+  {
+   "say": "The version filter includes a healthy iOS share, so I'll confirm that UPI intent on Android 9.4 carries the whole drop."
+  },
+  {
+   "run": "python3 tools.py breakdown method version=9.4 platform=android",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 9975 | 86.99 | 86.74 | -0.25 | +24 | 17.0 | 17.1\nnet_banking | 4698 | 81.00 | 80.72 | -0.29 | +13 | 8.0 | 8.1\nupi_intent | 15774 | 93.05 | 73.11 | -19.94 | +3145 | 27.0 | 27.1\nupi_qr | 27842 | 95.45 | 95.25 | -0.20 | +56 | 47.9 | 47.8"
+  },
+  {
+   "run": "python3 tools.py breakdown method version=9.4 platform=ios",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 3650 | 86.78 | 86.96 | +0.18 | -6 | 17.0 | 17.0\nnet_banking | 1725 | 81.09 | 83.01 | +1.92 | -33 | 8.0 | 8.0\nupi_intent | 5792 | 93.08 | 92.77 | -0.31 | +17 | 27.0 | 27.0\nupi_qr | 10269 | 95.46 | 95.74 | +0.29 | -29 | 48.0 | 47.9"
+  },
+  {
+   "run": "python3 tools.py reasons version=9.4 platform=android method=upi_intent",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.32 | 2.36\nuser_cancelled | 2.10 | 1.90\nbank_timeout | 1.12 | 1.15\notp_timeout | 0.77 | 0.80\napp_error | 0.63 | 20.69"
+  },
+  {
+   "run": "python3 tools.py breakdown bank version=9.4 platform=android method=upi_intent",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 5423 | 93.08 | 73.65 | -19.43 | +1053 | 34.0 | 34.4\nBank B | 4183 | 92.96 | 73.61 | -19.35 | +809 | 27.0 | 26.5\nBank C | 3195 | 93.21 | 71.99 | -21.22 | +677 | 20.0 | 20.3\nBank D | 2196 | 92.83 | 73.09 | -19.74 | +433 | 14.1 | 13.9\nBank E | 777 | 93.37 | 71.30 | -22.07 | +171 | 5.0 | 4.9"
+  }
+ ]
+}

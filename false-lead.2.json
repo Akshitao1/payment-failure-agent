@@ -1,0 +1,84 @@
+{
+ "model": "claude-sonnet-5-6",
+ "seconds": 35,
+ "cost": 0.041,
+ "case": "false-lead",
+ "answer": {
+  "incident": true,
+  "segment": {
+   "bank": "Bank D",
+   "method": "upi_intent"
+  },
+  "reason": "bank_timeout",
+  "lost_payments": 1891,
+  "also": [],
+  "summary": "Yes: Bank D's UPI intent payments are succeeding 66.85% of the time today against a usual 92.91%, about 1,891 extra failures, with bank timeouts at 26.99% of attempts against a usual 1.15%. UPI intent at the other four banks and Bank D's other methods are within about 1.4 points of usual.",
+  "ruled_out": "The Android 9.4 rollout and UPI intent redesign are unlikely to be the cause, since Bank D fails similarly on iOS and Android and on versions 9.3 and 9.4, and other banks' UPI intent is near normal.",
+  "ticket": {
+   "title": "Bank D UPI intent bank timeouts on day 15",
+   "team": "Payments bank integrations / Bank D partner contact",
+   "body": "Bank D UPI intent success 66.85% vs usual 92.91%; bank timeouts 26.99% vs 1.15%; ~1,891 extra failures. Other banks normal. Next: escalate to Bank D with timeout samples; consider steering Bank D users to UPI QR (95.64% today)."
+  }
+ },
+ "steps": [
+  {
+   "say": "I'll start with the overall numbers to see whether today's failure rate differs from earlier days."
+  },
+  {
+   "run": "python3 tools.py overview",
+   "result": "day attempts success%\n1 196082 92.33\n2 207695 92.24\n3 199960 92.22\n4 198165 92.26\n5 202688 92.08\n6 195192 92.26\n7 202945 92.26\n8 204171 92.21\n9 201800 92.19\n10 199953 92.26\n11 204425 92.29\n12 192677 92.18\n13 196510 92.23\n14 191978 92.19\n15 193113 91.17"
+  },
+  {
+   "say": "Success is about 1 point lower today, so I'll check what changed around now."
+  },
+  {
+   "run": "python3 tools.py changes",
+   "result": "Day 15: Android 9.4 moved to 100% of eligible devices\nDay 15: UPI intent screen redesigned on Android 9.4"
+  },
+  {
+   "run": "python3 tools.py reasons",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.64 | 2.68\nuser_cancelled | 2.34 | 2.35\nbank_timeout | 1.24 | 2.23\notp_timeout | 0.85 | 0.86\napp_error | 0.70 | 0.72"
+  },
+  {
+   "say": "The extra failures are bank timeouts, so I'll see which bank they come from."
+  },
+  {
+   "run": "python3 tools.py breakdown bank",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 65737 | 92.23 | 92.28 | +0.05 | -30 | 34.0 | 34.0\nBank B | 52064 | 92.21 | 91.99 | -0.22 | +113 | 27.0 | 27.0\nBank C | 38647 | 92.22 | 92.11 | -0.11 | +43 | 20.0 | 20.0\nBank D | 26988 | 92.19 | 85.13 | -7.06 | +1904 | 14.0 | 14.0\nBank E | 9677 | 92.45 | 92.22 | -0.23 | +21 | 5.0 | 5.0"
+  },
+  {
+   "say": "Bank D stands out, so I'll check its failure reasons and whether the problem is limited to one method or platform."
+  },
+  {
+   "run": "python3 tools.py reasons bank=\"Bank D\"",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.65 | 2.68\nuser_cancelled | 2.37 | 2.36\nbank_timeout | 1.26 | 8.24\notp_timeout | 0.84 | 0.79\napp_error | 0.69 | 0.79"
+  },
+  {
+   "run": "python3 tools.py breakdown method bank=\"Bank D\"",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 4610 | 87.06 | 85.84 | -1.23 | +56 | 17.0 | 17.1\nnet_banking | 2151 | 80.62 | 82.01 | +1.38 | -29 | 8.0 | 8.0\nupi_intent | 7257 | 92.91 | 66.85 | -26.06 | +1891 | 26.9 | 26.9\nupi_qr | 12970 | 95.51 | 95.64 | +0.12 | -15 | 48.1 | 48.1"
+  },
+  {
+   "run": "python3 tools.py breakdown platform bank=\"Bank D\"",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 19464 | 92.21 | 85.13 | -7.08 | +1377 | 72.0 | 72.1\nios | 7524 | 92.15 | 85.15 | -7.00 | +526 | 28.0 | 27.9"
+  },
+  {
+   "run": "python3 tools.py breakdown version bank=\"Bank D\"",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 15896 | 92.19 | 84.99 | -7.20 | +1145 | 59.0 | 58.9\n9.4 | 11092 | 92.18 | 85.34 | -6.84 | +759 | 41.0 | 41.1"
+  },
+  {
+   "say": "The loss sits in Bank D's UPI intent payments, so I'll check whether UPI intent is healthy at the other banks."
+  },
+  {
+   "run": "python3 tools.py breakdown bank method=upi_intent",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 17786 | 93.08 | 93.13 | +0.05 | -8 | 33.9 | 34.1\nBank B | 14120 | 92.98 | 92.59 | -0.39 | +55 | 27.1 | 27.1\nBank C | 10395 | 93.01 | 92.91 | -0.10 | +10 | 20.0 | 19.9\nBank D | 7257 | 92.91 | 66.85 | -26.06 | +1891 | 14.0 | 13.9\nBank E | 2590 | 93.07 | 93.01 | -0.06 | +1 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py reasons bank=\"Bank D\" method=upi_intent",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.45 | 2.45\nuser_cancelled | 2.11 | 2.30\nbank_timeout | 1.15 | 26.99\notp_timeout | 0.75 | 0.68\napp_error | 0.62 | 0.73"
+  },
+  {
+   "run": "python3 tools.py breakdown version platform=android method=upi_intent",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 21951 | 93.04 | 89.17 | -3.87 | +849 | 58.3 | 58.5\n9.4 | 15589 | 92.93 | 89.77 | -3.16 | +492 | 41.7 | 41.5"
+  }
+ ]
+}

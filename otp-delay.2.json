@@ -1,0 +1,98 @@
+{
+ "model": "claude-sonnet-5-6",
+ "seconds": 36,
+ "cost": 0.043,
+ "case": "otp-delay",
+ "answer": {
+  "incident": true,
+  "segment": {
+   "bank": "Bank A",
+   "method": "card"
+  },
+  "reason": "otp_timeout",
+  "lost_payments": 2966,
+  "also": [],
+  "summary": "Yes: Bank A card payments are succeeding 60.29% of the time today against a usual 86.99%, about 2966 extra failures, with OTP timeouts up from 1.41% to 27.78% of attempts. Other banks' card payments and Bank A's other methods are close to usual, and both platforms and both app versions are hit alike.",
+  "ruled_out": "A traffic mix shift, a platform or app version fault and other failure reasons do not explain the drop; today's SMS supplier change is a plausible but unconfirmed cause, since these tools do not show which traffic it affected.",
+  "ticket": {
+   "title": "Bank A card OTP timeouts: success down to 60% on day 15",
+   "team": "Payments on-call, with the SMS/OTP messaging owner",
+   "body": "Bank A card success 60.29% vs 86.99%; OTP timeouts 27.78% vs 1.41%; ~2966 extra failures. Check whether today's SMS supplier change covers Bank A card OTPs and confirm delivery delays with the supplier and Bank A. If it does, consider rolling back."
+  }
+ },
+ "steps": [
+  {
+   "say": "I'll start with the overview to see today's totals against recent days."
+  },
+  {
+   "run": "python3 tools.py overview",
+   "result": "day attempts success%\n1 207591 92.20\n2 194775 92.23\n3 204589 92.24\n4 194376 92.13\n5 195161 92.30\n6 202654 92.14\n7 204950 92.23\n8 196610 92.33\n9 202141 92.19\n10 207865 92.22\n11 200388 92.24\n12 206154 92.20\n13 194216 92.26\n14 199422 92.26\n15 192364 90.66"
+  },
+  {
+   "say": "Success is 90.66% against about 92.2% normally, so next I'll check what changed recently."
+  },
+  {
+   "run": "python3 tools.py changes",
+   "result": "Day 15: SMS supplier changed for some traffic\nDay 11: checkout colour test ended"
+  },
+  {
+   "say": "Now I'll see which failure reasons went up today."
+  },
+  {
+   "run": "python3 tools.py reasons day=15",
+   "result": "Exit code 1\nFilter on: bank, platform, version, method"
+  },
+  {
+   "say": "The day filter isn't supported, so I'll run the reasons report unfiltered."
+  },
+  {
+   "run": "python3 tools.py reasons",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.64 | 2.69\nuser_cancelled | 2.35 | 2.31\nbank_timeout | 1.24 | 1.27\notp_timeout | 0.84 | 2.36\napp_error | 0.70 | 0.71"
+  },
+  {
+   "say": "OTP timeouts rose from 0.84% to 2.36%, so I'll split by bank, method, platform and version to find where."
+  },
+  {
+   "run": "python3 tools.py breakdown bank",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 65234 | 92.21 | 87.64 | -4.56 | +2975 | 34.0 | 33.9\nBank B | 51764 | 92.25 | 92.24 | -0.01 | +7 | 27.0 | 26.9\nBank C | 38617 | 92.22 | 92.27 | +0.05 | -19 | 20.0 | 20.1\nBank D | 27093 | 92.23 | 92.01 | -0.21 | +58 | 14.0 | 14.1\nBank E | 9656 | 92.24 | 92.41 | +0.17 | -16 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py breakdown method",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 32839 | 86.99 | 78.08 | -8.90 | +2924 | 17.0 | 17.1\nnet_banking | 15437 | 81.09 | 80.74 | -0.35 | +53 | 8.0 | 8.0\nupi_intent | 51892 | 93.00 | 93.11 | +0.11 | -56 | 27.0 | 27.0\nupi_qr | 92196 | 95.50 | 95.43 | -0.07 | +66 | 48.0 | 47.9"
+  },
+  {
+   "run": "python3 tools.py breakdown platform",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 138243 | 92.24 | 90.63 | -1.62 | +2234 | 72.0 | 71.9\nios | 54121 | 92.19 | 90.76 | -1.43 | +771 | 28.0 | 28.1"
+  },
+  {
+   "run": "python3 tools.py breakdown version",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 113592 | 92.23 | 90.68 | -1.55 | +1762 | 59.0 | 59.1\n9.4 | 78772 | 92.22 | 90.64 | -1.58 | +1243 | 41.0 | 40.9"
+  },
+  {
+   "say": "Both Bank A and card stand out, so I'll cross-check them: methods within Bank A, banks within card, and the reasons for Bank A card."
+  },
+  {
+   "run": "python3 tools.py breakdown method bank=\"Bank A\"",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 11114 | 86.99 | 60.29 | -26.69 | +2966 | 17.0 | 17.0\nnet_banking | 5269 | 81.00 | 80.74 | -0.26 | +13 | 8.0 | 8.1\nupi_intent | 17748 | 92.97 | 93.17 | +0.20 | -35 | 26.9 | 27.2\nupi_qr | 31103 | 95.49 | 95.43 | -0.05 | +16 | 48.1 | 47.7"
+  },
+  {
+   "run": "python3 tools.py breakdown bank method=card",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 11114 | 86.99 | 60.29 | -26.69 | +2966 | 34.0 | 33.8\nBank B | 8892 | 86.93 | 87.74 | +0.82 | -72 | 27.0 | 27.1\nBank C | 6565 | 87.16 | 86.88 | -0.28 | +18 | 20.0 | 20.0\nBank D | 4625 | 86.90 | 86.77 | -0.14 | +6 | 14.0 | 14.1\nBank E | 1643 | 86.81 | 86.49 | -0.32 | +5 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py reasons bank=\"Bank A\" method=card",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 4.50 | 4.54\nuser_cancelled | 3.89 | 3.99\nbank_timeout | 2.02 | 2.11\notp_timeout | 1.41 | 27.78\napp_error | 1.20 | 1.28"
+  },
+  {
+   "say": "Bank A card explains almost all of it, so I'll check whether platform or app version narrows it further."
+  },
+  {
+   "run": "python3 tools.py breakdown platform bank=\"Bank A\" method=card",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 8018 | 87.00 | 60.23 | -26.78 | +2146 | 72.0 | 72.1\nios | 3096 | 86.95 | 60.47 | -26.48 | +819 | 28.0 | 27.9"
+  },
+  {
+   "run": "python3 tools.py breakdown version bank=\"Bank A\" method=card",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 6582 | 86.97 | 59.97 | -27.01 | +1777 | 59.1 | 59.2\n9.4 | 4532 | 87.01 | 60.77 | -26.24 | +1189 | 40.9 | 40.8"
+  }
+ ]
+}

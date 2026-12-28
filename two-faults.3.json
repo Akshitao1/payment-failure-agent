@@ -1,0 +1,106 @@
+{
+ "model": "claude-sonnet-5-6",
+ "seconds": 35,
+ "cost": 0.044,
+ "case": "two-faults",
+ "answer": {
+  "incident": true,
+  "segment": {
+   "bank": "Bank A",
+   "method": "card"
+  },
+  "reason": "otp_timeout",
+  "lost_payments": 2446,
+  "also": [
+   {
+    "segment": {
+     "platform": "ios",
+     "version": "9.4",
+     "method": "upi_qr"
+    },
+    "reason": "app_error"
+   }
+  ],
+  "summary": "Yes, there are two problems: Bank A card success fell from 87.06% to 64.92% (about 2,446 extra failures) as OTP timeouts rose from 1.45% to 23.39% of attempts. Separately, UPI QR on iOS 9.4 fell from 95.43% to 84.41% (about 1,107 extra failures) as app errors rose from 0.44% to 11.50%.",
+  "ruled_out": "Card payments at other banks, UPI QR on Android and iOS 9.3, and UPI intent and net banking show no comparable drop, and method shares are essentially unchanged, so a shift in traffic mix does not explain it.",
+  "ticket": {
+   "title": "Day 15: Bank A card OTP timeouts and iOS 9.4 UPI QR app errors",
+   "team": "Payments on-call, with the SMS/OTP integration owner and iOS app team",
+   "body": "Bank A cards: OTP timeouts 23.39% (usual 1.45%), ~2,446 extra failures. Check whether today's SMS supplier change covers Bank A; consider reverting. iOS 9.4 UPI QR: app errors 11.50% (usual 0.44%), ~1,107 extra. iOS team: check logs; 9.4 (released day 14) is suspected, unconfirmed."
+  }
+ },
+ "steps": [
+  {
+   "say": "I'll start with the overall picture for today compared with earlier days."
+  },
+  {
+   "run": "python3 tools.py overview",
+   "result": "day attempts success%\n1 196339 92.32\n2 205439 92.29\n3 205105 92.18\n4 206159 92.15\n5 195618 92.27\n6 206317 92.22\n7 204503 92.24\n8 207807 92.19\n9 196011 92.24\n10 195262 92.24\n11 199654 92.18\n12 192061 92.22\n13 198907 92.18\n14 201084 92.13\n15 192356 90.35"
+  },
+  {
+   "run": "python3 tools.py changes",
+   "result": "Day 15: SMS supplier changed for some traffic\nDay 14: iOS 9.4 released"
+  },
+  {
+   "say": "Success fell from about 92.2% to 90.35%, so next I want to see which bank, platform, version or method is behind the drop."
+  },
+  {
+   "run": "python3 tools.py breakdown bank",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 65509 | 92.17 | 87.88 | -4.29 | +2811 | 34.0 | 34.1\nBank B | 51949 | 92.25 | 91.57 | -0.69 | +356 | 27.0 | 27.0\nBank C | 38344 | 92.23 | 91.53 | -0.70 | +268 | 20.0 | 19.9\nBank D | 26959 | 92.23 | 91.73 | -0.50 | +134 | 14.0 | 14.0\nBank E | 9595 | 92.24 | 91.97 | -0.26 | +25 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py breakdown platform",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 138506 | 92.21 | 90.92 | -1.29 | +1782 | 72.0 | 72.0\nios | 53850 | 92.24 | 88.87 | -3.37 | +1814 | 28.0 | 28.0"
+  },
+  {
+   "run": "python3 tools.py breakdown version",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 113605 | 92.23 | 90.91 | -1.32 | +1500 | 59.0 | 59.1\n9.4 | 78751 | 92.20 | 89.54 | -2.66 | +2096 | 41.0 | 40.9"
+  },
+  {
+   "run": "python3 tools.py breakdown method",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 32648 | 87.05 | 79.36 | -7.69 | +2511 | 17.0 | 17.0\nnet_banking | 15439 | 80.98 | 81.27 | +0.29 | -44 | 8.0 | 8.0\nupi_intent | 51805 | 92.98 | 93.00 | +0.03 | -13 | 27.0 | 26.9\nupi_qr | 92464 | 95.50 | 94.26 | -1.25 | +1153 | 47.9 | 48.1"
+  },
+  {
+   "run": "python3 tools.py reasons",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.66 | 2.67\nuser_cancelled | 2.32 | 2.35\nbank_timeout | 1.25 | 1.24\notp_timeout | 0.86 | 2.12\napp_error | 0.70 | 1.28"
+  },
+  {
+   "say": "Cards and UPI QR both fell while otp_timeout and app_error rose, so I want to see which bank the card failures come from."
+  },
+  {
+   "run": "python3 tools.py breakdown bank method=card",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 11048 | 87.06 | 64.92 | -22.14 | +2446 | 34.1 | 33.8\nBank B | 8892 | 87.06 | 87.09 | +0.03 | -3 | 27.0 | 27.2\nBank C | 6495 | 87.09 | 87.08 | -0.01 | +0 | 20.0 | 19.9\nBank D | 4579 | 86.99 | 85.61 | -1.38 | +63 | 14.0 | 14.0\nBank E | 1634 | 86.95 | 86.72 | -0.23 | +3 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py breakdown platform method=upi_qr",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 66610 | 95.50 | 95.45 | -0.05 | +31 | 72.0 | 72.0\nios | 25854 | 95.52 | 91.18 | -4.34 | +1121 | 28.0 | 28.0"
+  },
+  {
+   "run": "python3 tools.py breakdown version method=upi_qr",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 54701 | 95.53 | 95.50 | -0.02 | +11 | 59.0 | 59.2\n9.4 | 37763 | 95.47 | 92.45 | -3.02 | +1141 | 41.0 | 40.8"
+  },
+  {
+   "say": "Card failures point to Bank A, and UPI QR failures to iOS and version 9.4, so I'm confirming the card segment's failure reason and checking it isn't limited to one platform."
+  },
+  {
+   "run": "python3 tools.py reasons method=card bank=\"Bank A\"",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 4.39 | 4.75\nuser_cancelled | 3.88 | 3.72\nbank_timeout | 2.05 | 2.04\notp_timeout | 1.45 | 23.39\napp_error | 1.17 | 1.19"
+  },
+  {
+   "run": "python3 tools.py breakdown platform method=card bank=\"Bank A\"",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 7985 | 87.04 | 64.70 | -22.35 | +1784 | 72.0 | 72.3\nios | 3063 | 87.11 | 65.49 | -21.61 | +662 | 28.0 | 27.7"
+  },
+  {
+   "run": "python3 tools.py breakdown version method=upi_qr platform=ios",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 15801 | 95.58 | 95.48 | -0.09 | +14 | 60.7 | 61.1\n9.4 | 10053 | 95.43 | 84.41 | -11.01 | +1107 | 39.3 | 38.9"
+  },
+  {
+   "run": "python3 tools.py reasons method=upi_qr platform=ios version=9.4",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 1.59 | 1.54\nuser_cancelled | 1.32 | 1.23\nbank_timeout | 0.72 | 0.73\notp_timeout | 0.50 | 0.59\napp_error | 0.44 | 11.50"
+  },
+  {
+   "run": "python3 tools.py breakdown method platform=ios version=9.4",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 3576 | 87.21 | 79.31 | -7.90 | +282 | 17.0 | 17.0\nnet_banking | 1695 | 80.82 | 81.77 | +0.95 | -16 | 8.0 | 8.1\nupi_intent | 5704 | 93.01 | 93.39 | +0.38 | -21 | 27.0 | 27.1\nupi_qr | 10053 | 95.43 | 84.41 | -11.01 | +1107 | 48.0 | 47.8"
+  }
+ ]
+}

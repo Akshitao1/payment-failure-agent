@@ -1,0 +1,538 @@
+{
+ "cases": [
+  {
+   "id": "bank-outage",
+   "title": "One bank slows down",
+   "truth": {
+    "title": "One bank slows down",
+    "incident": true,
+    "segment": {
+     "bank": "Bank B"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 7955,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "bank": "Bank B"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 7923,
+    "detected": true,
+    "located": true,
+    "sized": true
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 25,
+     "cost": 0.037,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 29,
+     "cost": 0.034,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 22,
+     "cost": 0.035,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "release-bug",
+   "title": "A bug in one release",
+   "truth": {
+    "title": "A bug in one release",
+    "incident": true,
+    "segment": {
+     "platform": "android",
+     "version": "9.4",
+     "method": "upi_intent"
+    },
+    "reason": "app_error",
+    "lost_payments": 3165,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "platform": "android"
+    },
+    "reason": "app_error",
+    "lost_payments": 3269,
+    "detected": true,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 29,
+     "cost": 0.039,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 20,
+     "cost": 0.036,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 44,
+     "cost": 0.041,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "quiet-day",
+   "title": "Nothing is wrong",
+   "truth": {
+    "title": "Nothing is wrong",
+    "incident": false,
+    "segment": {},
+    "reason": "none",
+    "lost_payments": 0,
+    "also": []
+   },
+   "rule": {
+    "incident": false,
+    "segment": {},
+    "reason": "none",
+    "lost_payments": 0,
+    "detected": true,
+    "located": true,
+    "sized": true
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 20,
+     "cost": 0.021,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 14,
+     "cost": 0.022,
+     "ungrounded": [
+      "192000",
+      "208000"
+     ]
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 31,
+     "cost": 0.02,
+     "ungrounded": [
+      "192000",
+      "208000"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mix-shift",
+   "title": "The total falls, but nothing broke",
+   "truth": {
+    "title": "The total falls, but nothing broke",
+    "incident": false,
+    "segment": {},
+    "reason": "none",
+    "lost_payments": 0,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "platform": "android"
+    },
+    "reason": "insufficient_funds",
+    "lost_payments": 2346,
+    "detected": false,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 30,
+     "cost": 0.035,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 38,
+     "cost": 0.053,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 51,
+     "cost": 0.049,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "otp-delay",
+   "title": "One-time passwords arrive late",
+   "truth": {
+    "title": "One-time passwords arrive late",
+    "incident": true,
+    "segment": {
+     "bank": "Bank A",
+     "method": "card"
+    },
+    "reason": "otp_timeout",
+    "lost_payments": 2937,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "bank": "Bank A"
+    },
+    "reason": "otp_timeout",
+    "lost_payments": 2975,
+    "detected": true,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 29,
+     "cost": 0.034,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 36,
+     "cost": 0.043,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 46,
+     "cost": 0.034,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "camera-bug",
+   "title": "Scanning fails on one phone type",
+   "truth": {
+    "title": "Scanning fails on one phone type",
+    "incident": true,
+    "segment": {
+     "platform": "ios",
+     "version": "9.4",
+     "method": "upi_qr"
+    },
+    "reason": "app_error",
+    "lost_payments": 2569,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "version": "9.4"
+    },
+    "reason": "app_error",
+    "lost_payments": 2592,
+    "detected": true,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 31,
+     "cost": 0.04,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 35,
+     "cost": 0.043,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 37,
+     "cost": 0.041,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "small-bank",
+   "title": "One small bank starts failing",
+   "truth": {
+    "title": "One small bank starts failing",
+    "incident": true,
+    "segment": {
+     "bank": "Bank E"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 1964,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "bank": "Bank E"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 1987,
+    "detected": true,
+    "located": true,
+    "sized": true
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 29,
+     "cost": 0.032,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 22,
+     "cost": 0.034,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 40,
+     "cost": 0.033,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "false-lead",
+   "title": "The release looks guilty, but is not",
+   "truth": {
+    "title": "The release looks guilty, but is not",
+    "incident": true,
+    "segment": {
+     "bank": "Bank D",
+     "method": "upi_intent"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 1881,
+    "also": []
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "method": "upi_intent"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 1950,
+    "detected": true,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 30,
+     "cost": 0.036,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 35,
+     "cost": 0.041,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 45,
+     "cost": 0.039,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "faint",
+   "title": "A fault too small to see in the total",
+   "truth": {
+    "title": "A fault too small to see in the total",
+    "incident": true,
+    "segment": {
+     "bank": "Bank C",
+     "method": "net_banking"
+    },
+    "reason": "bank_timeout",
+    "lost_payments": 205,
+    "also": []
+   },
+   "rule": {
+    "incident": false,
+    "segment": {},
+    "reason": "none",
+    "lost_payments": 0,
+    "detected": false,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": false,
+     "seconds": 30,
+     "cost": 0.04,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": false,
+     "seconds": 32,
+     "cost": 0.038,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": false,
+     "seconds": 23,
+     "cost": 0.032,
+     "ungrounded": []
+    }
+   ]
+  },
+  {
+   "id": "two-faults",
+   "title": "Two faults on the same day",
+   "truth": {
+    "title": "Two faults on the same day",
+    "incident": true,
+    "segment": {
+     "bank": "Bank A",
+     "method": "card"
+    },
+    "reason": "otp_timeout",
+    "lost_payments": 2429,
+    "also": [
+     {
+      "segment": {
+       "platform": "ios",
+       "version": "9.4",
+       "method": "upi_qr"
+      },
+      "reason": "app_error"
+     }
+    ]
+   },
+   "rule": {
+    "incident": true,
+    "segment": {
+     "bank": "Bank A"
+    },
+    "reason": "otp_timeout",
+    "lost_payments": 2812,
+    "detected": true,
+    "located": false,
+    "sized": false
+   },
+   "runs": [
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 42,
+     "cost": 0.056,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 49,
+     "cost": 0.053,
+     "ungrounded": []
+    },
+    {
+     "detected": true,
+     "located": true,
+     "sized": true,
+     "seconds": 35,
+     "cost": 0.044,
+     "ungrounded": []
+    }
+   ]
+  }
+ ],
+ "runs": 30,
+ "detected": 30,
+ "rule_detected": 8,
+ "located": 30,
+ "rule_located": 3,
+ "sized": 27,
+ "rule_sized": 3,
+ "seconds": 31,
+ "cost": 0.038
+}

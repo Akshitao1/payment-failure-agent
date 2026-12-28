@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment Failure Agent</title>
+<meta name="description" content="An AI agent that finds out why payments are failing and drafts a ticket for a person to approve. Demo on made-up data.">
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#17211c;--mute:#5b6862;--line:#dce2dd;--accent:#0b6b4f;--soft:#e4f1eb;--bad:#b3371f;--badsoft:#fbeae5;--code:#f0f3f0}
+@media(prefers-color-scheme:dark){:root{--bg:#121714;--card:#1a211d;--ink:#e8eeea;--mute:#9aa8a1;--line:#2d3832;--accent:#5fc7a1;--soft:#1d3229;--bad:#f08d76;--badsoft:#3a211b;--code:#141a17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:40px 20px 72px}
+h1{font-size:34px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}h2{font-size:21px;margin:52px 0 6px}h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute)}.small{font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.stats b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.2}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.cases{display:grid;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:8px 14px}
+button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cases button{text-align:left;font-size:15px;line-height:1.35;padding:10px 12px}
+.cases button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);font-weight:600}
+.go{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+svg{display:block;width:100%;height:auto;margin-top:6px}svg text{fill:var(--mute);font-size:12px}
+.stack{display:grid;gap:12px}
+.step{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:0 0 14px}
+.step p{margin:0 0 4px}
+code{font:13px/1.5 ui-monospace,Menlo,monospace;background:var(--code);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:500}td.wrap{white-space:normal;min-width:210px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--soft);color:var(--accent)}.tag.bad{background:var(--badsoft);color:var(--bad)}
+textarea{width:100%;min-height:190px;font:inherit;font-size:15px;color:inherit;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+@media(max-width:800px){.layout,.two{grid-template-columns:1fr}.stats{grid-template-columns:1fr}h1{font-size:28px}.cases{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.cases{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<h1>Payment Failure Agent</h1>
+<p>When payments start failing, someone has to work out which bank, app version or payment method is behind it. This AI agent does that investigation in about half a minute, then drafts a ticket. A person decides what happens next.</p>
+<p class="mute small">A personal prototype by Akshita Kharbanda, built with Claude Code. All banks, payments and faults are made up. The runs below are real recordings of the agent, replayed step by step.</p>
+<div class="stats" id="stats"></div>
+
+<h2>Watch it investigate</h2>
+<p class="mute">Pick a day. In some, nothing is wrong and the right answer is to raise no ticket.</p>
+<div class="layout">
+  <div class="cases" id="cases" role="group" aria-label="Cases"></div>
+  <div class="stack">
+    <div class="card"><h3 id="title"></h3><p class="mute small" id="caption"></p><div id="chart"></div>
+      <div class="row"><button class="go" id="play">Start investigation</button><button id="skip">Show everything</button></div></div>
+    <div class="card" id="log" hidden aria-live="polite"><h3>What the agent did</h3><div id="steps" style="margin-top:12px"></div></div>
+    <div class="card" id="finding" hidden></div>
+  </div>
+</div>
+
+<h2>How accurate is it?</h2>
+<p id="acc"></p>
+<div class="card scroll"><table id="results"></table></div>
+<p class="mute small" style="margin-top:10px">“Simple alert” fires when total success drops by 0.5 points and blames the single worst bank, platform, version or method. “Right cause” needs the exact segment and failure reason, including any second fault.</p>
+
+<h2>Design choices and limits</h2>
+<div class="two">
+  <div class="card"><h3>Choices</h3><ul>
+    <li><strong>It can look but not touch.</strong> The agent has four read-only lookups. It cannot change routing, contact a bank or send a ticket.</li>
+    <li><strong>It shows its work.</strong> Every lookup and result is visible, so a reviewer can check the reasoning.</li>
+    <li><strong>“Nothing is wrong” is a valid answer.</strong> Two cases test that, because false alarms make teams ignore alerts.</li>
+    <li><strong>Testing changed the design.</strong> In the first test the agent said it could not see the usual traffic mix, so the lookup now shows it.</li></ul></div>
+  <div class="card"><h3>Limits</h3><ul>
+    <li><strong>The test is small.</strong> Ten made-up cases, three runs each. Real payment data is messier and would score lower.</li>
+    <li><strong>Small faults are hard to size.</strong> It found the faint fault every time, but its estimate of lost payments was outside the 10% limit.</li>
+    <li><strong>It finds where, not why.</strong> It can point to one bank’s timeouts, but not what broke inside that bank.</li>
+    <li><strong>Next step:</strong> run it silently beside a real alert for a few weeks and compare its findings with what the team concluded.</li></ul></div>
+</div>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById("data").textContent),$=i=>document.getElementById(i);
+const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const REASON={bank_timeout:"bank timeouts",otp_timeout:"late one-time passwords",app_error:"app errors",insufficient_funds:"low balance",user_cancelled:"cancelled by user"};
+const NAME={android:"Android",ios:"iOS",upi_qr:"UPI QR",upi_intent:"UPI intent",card:"cards",net_banking:"net banking"};
+const seg=s=>["bank","platform","version","method"].filter(k=>s[k]).map(k=>k==="version"?"version "+s[k]:NAME[s[k]]||s[k]).join(", ");
+const cause=f=>[f,...(f.also||[])].map(x=>seg(x.segment)+": "+REASON[x.reason]).join(" + ");
+let cur,timer;
+function chart(v){const W=640,H=190,l=44,r=12,t=14,b=26,lo=87,hi=93.5,x=i=>l+i*(W-l-r)/(v.length-1),y=n=>t+(hi-n)*(H-t-b)/(hi-lo),n=v.length-1;
+ const g=[88,90,92].map(k=>`<line x1="${l}" x2="${W-r}" y1="${y(k)}" y2="${y(k)}" stroke="var(--line)"/><text x="${l-8}" y="${y(k)+4}" text-anchor="end">${k}%</text>`).join("");
+ const d=v.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(p).toFixed(1)).join("");
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of payments that succeed, day 1 to 15. Day 15: ${v[n].toFixed(2)}%">${g}<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="${x(n)}" cy="${y(v[n])}" r="5" fill="var(--accent)"/><text x="${x(n)-10}" y="${y(v[n])+(v[n]<91.8?16:-10)}" text-anchor="end" style="fill:var(--ink);font-weight:600">Today ${v[n].toFixed(2)}%</text><text x="${l}" y="${H-6}">Day 1</text><text x="${W-r}" y="${H-6}" text-anchor="end">Day 15</text></svg>`}
+function result(text){const L=text.split("\n");if(!L[0].includes(" | "))return el("pre",text,"small");const w=el("div",null,"scroll"),t=el("table");L.forEach((l,i)=>{const r=el("tr");l.split(" | ").forEach(c=>r.append(el(i?"td":"th",c)));t.append(r)});w.append(t);return w}
+function stepNode(s){const n=el("div",null,"step");if(s.say)n.append(el("p",s.say));else{n.append(el("code",s.run.replace("python3 tools.py ","")));const d=el("details");d.append(el("summary","See what came back"),result(s.result||""));n.append(d)}return n}
+function open(c){clearTimeout(timer);cur=c;[...$("cases").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===c.id));
+ $("title").textContent=c.title;$("caption").textContent="Share of all payments that succeed each day";$("chart").innerHTML=chart(c.series);
+ $("log").hidden=$("finding").hidden=true;$("steps").replaceChildren();$("play").hidden=$("skip").hidden=false;$("play").disabled=false}
+function run(all){clearTimeout(timer);$("log").hidden=false;$("play").disabled=true;let i=$("steps").children.length;const S=cur.steps;
+ const next=()=>{if(i<S.length){$("steps").append(stepNode(S[i++]));timer=setTimeout(next,all?0:900)}else{$("play").hidden=$("skip").hidden=true;finding()}};
+ if(all){while(i<S.length)$("steps").append(stepNode(S[i++]));$("play").hidden=$("skip").hidden=true;finding()}else next()}
+function finding(){const f=$("finding"),a=cur.answer;f.replaceChildren();f.hidden=false;
+ f.append(el("span",a.incident?"Problem found":"No problem found","tag"+(a.incident?" bad":"")));
+ const h=el("h3",a.incident?cause(a):"No ticket needed");h.style.margin="10px 0 6px";f.append(h);
+ if(a.incident)f.append(el("p","About "+a.lost_payments.toLocaleString("en-IN")+" payments lost today"+(a.also&&a.also.length?" to the larger fault":"")));
+ f.append(el("p",a.summary),el("p",a.ruled_out,"mute"));
+ if(a.ticket){const t=el("textarea",a.ticket.title+"\nFor: "+a.ticket.team+"\n\n"+a.ticket.body);t.setAttribute("aria-label","Draft ticket");const lab=el("h3","Draft ticket: your decision");lab.style.marginTop="16px";
+  const row=el("div",null,"row"),ok=el("button","Approve","go"),no=el("button","Reject"),out=el("span","You can edit the text first.","mute small");
+  ok.onclick=()=>{t.readOnly=true;ok.disabled=no.disabled=true;out.textContent="Approved. In real use this would open the ticket. Nothing is sent from this demo."};
+  no.onclick=()=>{t.readOnly=true;ok.disabled=no.disabled=true;out.textContent="Rejected. In real use the reason would be saved as a new test case."};
+  row.append(ok,no,out);f.append(lab,t,row)}
+ const k=el("p","Known answer: "+(cur.truth.incident?cause(cur.truth)+", "+cur.truth.lost_payments.toLocaleString("en-IN")+" payments lost"+(cur.truth.also.length?" to the larger fault":""):"nothing was broken")+".","mute small");k.style.marginTop="16px";f.append(k)}
+const R=D.results;
+[[R.detected,"runs where it correctly said whether something was wrong"],[R.located,"runs where it named the exact cause"],[R.sized,"runs where it sized the loss within 10%"]].forEach(([n,t])=>{const c=el("div",null,"card");c.append(el("b",n+" of "+R.runs),el("span",t,"mute small"));$("stats").append(c)});
+D.cases.forEach(c=>{const b=el("button",c.title);b.dataset.id=c.id;b.onclick=()=>open(c);$("cases").append(b)});
+$("play").onclick=()=>run(false);$("skip").onclick=()=>run(true);
+$("acc").textContent=`I planted a known fault in each case, or none, then ran the agent three times on each without showing it the answer. A simple alert named the right cause in ${R.rule_located} of ${R.cases.length} cases. A typical run took ${R.seconds} seconds and cost about $${R.cost.toFixed(2)}.`;
+const head=el("tr");["Case","Simple alert: right cause","Agent: right cause","Agent: size within 10%"].forEach(x=>head.append(el("th",x)));$("results").append(head);
+R.cases.forEach(c=>{const r=el("tr"),s=k=>c.runs.filter(x=>x[k]).length+" of "+c.runs.length;r.append(el("td",c.title,"wrap"),el("td",c.rule.located?"Yes":"No"),el("td",s("located")),el("td",s("sized")));$("results").append(r)});
+open(D.cases.find(c=>c.id==="false-lead"));
+</script></body></html>

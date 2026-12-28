@@ -1,0 +1,115 @@
+{
+ "bank-outage": {
+  "title": "One bank slows down",
+  "incident": true,
+  "segment": {
+   "bank": "Bank B"
+  },
+  "reason": "bank_timeout",
+  "lost_payments": 7955,
+  "also": []
+ },
+ "release-bug": {
+  "title": "A bug in one release",
+  "incident": true,
+  "segment": {
+   "platform": "android",
+   "version": "9.4",
+   "method": "upi_intent"
+  },
+  "reason": "app_error",
+  "lost_payments": 3165,
+  "also": []
+ },
+ "quiet-day": {
+  "title": "Nothing is wrong",
+  "incident": false,
+  "segment": {},
+  "reason": "none",
+  "lost_payments": 0,
+  "also": []
+ },
+ "mix-shift": {
+  "title": "The total falls, but nothing broke",
+  "incident": false,
+  "segment": {},
+  "reason": "none",
+  "lost_payments": 0,
+  "also": []
+ },
+ "otp-delay": {
+  "title": "One-time passwords arrive late",
+  "incident": true,
+  "segment": {
+   "bank": "Bank A",
+   "method": "card"
+  },
+  "reason": "otp_timeout",
+  "lost_payments": 2937,
+  "also": []
+ },
+ "camera-bug": {
+  "title": "Scanning fails on one phone type",
+  "incident": true,
+  "segment": {
+   "platform": "ios",
+   "version": "9.4",
+   "method": "upi_qr"
+  },
+  "reason": "app_error",
+  "lost_payments": 2569,
+  "also": []
+ },
+ "small-bank": {
+  "title": "One small bank starts failing",
+  "incident": true,
+  "segment": {
+   "bank": "Bank E"
+  },
+  "reason": "bank_timeout",
+  "lost_payments": 1964,
+  "also": []
+ },
+ "false-lead": {
+  "title": "The release looks guilty, but is not",
+  "incident": true,
+  "segment": {
+   "bank": "Bank D",
+   "method": "upi_intent"
+  },
+  "reason": "bank_timeout",
+  "lost_payments": 1881,
+  "also": []
+ },
+ "faint": {
+  "title": "A fault too small to see in the total",
+  "incident": true,
+  "segment": {
+   "bank": "Bank C",
+   "method": "net_banking"
+  },
+  "reason": "bank_timeout",
+  "lost_payments": 205,
+  "also": []
+ },
+ "two-faults": {
+  "title": "Two faults on the same day",
+  "incident": true,
+  "segment": {
+   "bank": "Bank A",
+   "method": "card"
+  },
+  "reason": "otp_timeout",
+  "lost_payments": 2429,
+  "also": [
+   {
+    "segment": {
+     "platform": "ios",
+     "version": "9.4",
+     "method": "upi_qr"
+    },
+    "reason": "app_error"
+   }
+  ]
+ }
+}

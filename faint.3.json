@@ -1,0 +1,77 @@
+{
+ "model": "claude-sonnet-5-6",
+ "seconds": 23,
+ "cost": 0.032,
+ "case": "faint",
+ "answer": {
+  "incident": true,
+  "segment": {
+   "bank": "Bank C",
+   "method": "net_banking"
+  },
+  "reason": "bank_timeout",
+  "lost_payments": 173,
+  "also": [],
+  "summary": "Bank C net banking is failing more than usual today, with success at 75.82% against a usual 81.09% (about 173 extra failures). Bank timeouts there rose from 2.98% to 9.17% of attempts, while Bank C's card and UPI payments and other banks' net banking show much smaller or no drops.",
+  "ruled_out": "The day 14 iOS 9.4 release and day 15 onboarding screen are unlikely causes, since iOS, Android and both app versions moved only slightly and net banking's share of traffic is unchanged (the data has no direct onboarding-screen filter).",
+  "ticket": {
+   "title": "Bank C net banking timeouts elevated on day 15",
+   "team": "Payments integrations (Bank C net banking)",
+   "body": "Bank C net banking success is 75.82% today (usual 81.09%); bank timeouts 9.17% (usual 2.98%); about 173 extra failures. Suggest checking gateway latency and timeout logs, raising it with Bank C, and monitoring before any user-facing fallback."
+  }
+ },
+ "steps": [
+  {
+   "say": "I'll start with the overall picture to see whether today's failures are unusual, and check the change log."
+  },
+  {
+   "run": "python3 tools.py overview",
+   "result": "day attempts success%\n1 194416 92.32\n2 200048 92.19\n3 200014 92.31\n4 200089 92.15\n5 207318 92.20\n6 200529 92.19\n7 206789 92.25\n8 203150 92.22\n9 205021 92.27\n10 206708 92.19\n11 195709 92.21\n12 204842 92.18\n13 206154 92.31\n14 193106 92.16\n15 206131 92.06"
+  },
+  {
+   "run": "python3 tools.py changes",
+   "result": "Day 15: new onboarding screen for 5% of users\nDay 14: iOS 9.4 released"
+  },
+  {
+   "say": "The total is only slightly low (92.06%), so I'll check failure reasons and each dimension for a hidden segment."
+  },
+  {
+   "run": "python3 tools.py reasons",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 2.63 | 2.65\nuser_cancelled | 2.34 | 2.36\nbank_timeout | 1.25 | 1.35\notp_timeout | 0.86 | 0.88\napp_error | 0.70 | 0.70"
+  },
+  {
+   "run": "python3 tools.py breakdown bank",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 69948 | 92.22 | 92.15 | -0.06 | +43 | 34.0 | 33.9\nBank B | 55631 | 92.23 | 92.14 | -0.09 | +47 | 27.0 | 27.0\nBank C | 41488 | 92.22 | 91.81 | -0.41 | +170 | 20.0 | 20.1\nBank D | 28745 | 92.24 | 92.08 | -0.17 | +47 | 14.0 | 13.9\nBank E | 10319 | 92.23 | 91.89 | -0.34 | +35 | 5.0 | 5.0"
+  },
+  {
+   "run": "python3 tools.py breakdown platform",
+   "result": "platform | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nandroid | 148397 | 92.22 | 92.04 | -0.18 | +263 | 72.0 | 72.0\nios | 57734 | 92.24 | 92.10 | -0.14 | +80 | 28.0 | 28.0"
+  },
+  {
+   "run": "python3 tools.py breakdown version",
+   "result": "version | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\n9.3 | 121329 | 92.23 | 92.04 | -0.18 | +219 | 59.0 | 58.9\n9.4 | 84802 | 92.22 | 92.08 | -0.15 | +125 | 41.0 | 41.1"
+  },
+  {
+   "run": "python3 tools.py breakdown method",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 35125 | 87.05 | 87.09 | +0.04 | -13 | 17.0 | 17.0\nnet_banking | 16499 | 81.16 | 79.67 | -1.49 | +246 | 8.0 | 8.0\nupi_intent | 55651 | 92.97 | 92.84 | -0.13 | +73 | 27.0 | 27.0\nupi_qr | 98856 | 95.48 | 95.45 | -0.03 | +28 | 48.0 | 48.0"
+  },
+  {
+   "say": "Net banking stands out and bank timeouts are slightly up, so I'll split net banking by bank."
+  },
+  {
+   "run": "python3 tools.py breakdown bank method=net_banking",
+   "result": "bank | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\nBank A | 5621 | 81.12 | 80.34 | -0.78 | +43 | 33.9 | 34.1\nBank B | 4441 | 81.11 | 81.09 | -0.02 | +1 | 27.0 | 26.9\nBank C | 3292 | 81.09 | 75.82 | -5.27 | +173 | 20.0 | 20.0\nBank D | 2321 | 81.38 | 80.83 | -0.55 | +12 | 14.0 | 14.1\nBank E | 824 | 81.31 | 79.49 | -1.82 | +14 | 5.0 | 5.0"
+  },
+  {
+   "say": "Bank C net banking looks like the problem, so I'll check which failure reason rose there."
+  },
+  {
+   "run": "python3 tools.py reasons bank=\"Bank C\" method=net_banking",
+   "result": "reason | usual % of attempts | today % of attempts\ninsufficient_funds | 6.32 | 6.74\nuser_cancelled | 5.83 | 4.77\nbank_timeout | 2.98 | 9.17\notp_timeout | 2.02 | 1.85\napp_error | 1.76 | 1.64"
+  },
+  {
+   "run": "python3 tools.py breakdown method bank=\"Bank C\"",
+   "result": "method | attempts today | usual success% | today success% | change in points | extra failures vs usual | usual share of attempts% | today share%\ncard | 7093 | 87.00 | 87.16 | +0.15 | -10 | 17.0 | 17.1\nnet_banking | 3292 | 81.09 | 75.82 | -5.27 | +173 | 8.0 | 7.9\nupi_intent | 11210 | 92.95 | 92.97 | +0.02 | -1 | 27.1 | 27.0\nupi_qr | 19893 | 95.53 | 95.47 | -0.06 | +12 | 47.9 | 47.9"
+  }
+ ]
+}
